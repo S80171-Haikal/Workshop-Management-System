@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Workshop Management — Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Mobile Top Bar -->
+    <header class="mobile-topbar">
+      <div class="brand-mini">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17" />
+            <circle cx="8" cy="17" r="1.5" /><circle cx="16" cy="17" r="1.5" />
+            <path d="M4 13h2m12 0h2" />
+          </svg>
+        </div>
+        <span>Car Workshop Management</span>
+      </div>
+      <button class="hamburger-btn" id="menuBtn" type="button" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="sidebar-backdrop" id="backdrop"></div>
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17" />
+            <circle cx="8" cy="17" r="1.5" /><circle cx="16" cy="17" r="1.5" />
+            <path d="M4 13h2m12 0h2" />
+          </svg>
+        </div>
+        <div class="brand-text">Car Workshop<br />Management</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="index.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="customer.html" class="nav-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>Customers</span>
+        </a>
+
+        <a href="vehicle.html" class="nav-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14M6 17l1.5-6A2 2 0 0 1 9.4 9.5h5.2a2 2 0 0 1 1.9 1.5L18 17" />
+            <circle cx="8" cy="17" r="1.5" /><circle cx="16" cy="17" r="1.5" />
+          </svg>
+          <span>Vehicles</span>
+        </a>
+
+        <a href="appointment.html" class="nav-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+          <span>Appointments</span>
+        </a>
+
+        <a href="repair-record.html" class="nav-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <line x1="9" y1="12" x2="15" y2="12" /><line x1="9" y1="16" x2="13" y2="16" />
+          </svg>
+          <span>Repair Records</span>
+        </a>
+
+        <a href="service.html" class="nav-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+          <span>Services</span>
+        </a>
+
+        <a href="payment.html" class="nav-link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+          <span>Payments</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Page Content -->
+    <main class="main-content">
+      <!-- Hero Banner -->
+      <section class="hero-banner">
+        <div>
+          <p class="hero-date">WEDNESDAY, 23 DECEMBER 2026</p>
+          <h1>Workshop dashboard</h1>
+          <p class="hero-subtitle">Today's bookings, active repairs and money still to collect.</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="openRegisterBtn">+ Register customer</button>
+          <button type="button" class="btn btn-ghost-light" onclick="location.href='appointment.html?new=1'">+ New appointment</button>
+        </div>
+      </section>
+
+      <!-- 3 Summary Cards -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </div>
+          <div>
+            <div class="kpi-value" id="kpiAppointments">0</div>
+            <div class="kpi-label">Today's appointments</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+              <rect x="9" y="3" width="6" height="4" rx="1" />
+              <line x1="9" y1="12" x2="15" y2="12" /><line x1="9" y1="16" x2="13" y2="16" />
+            </svg>
+          </div>
+          <div>
+            <div class="kpi-value" id="kpiJobs">0</div>
+            <div class="kpi-label">Active repair records</div>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-icon orange">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+            </svg>
+          </div>
+          <div>
+            <div class="kpi-value" id="kpiPending">RM 0.00</div>
+            <div class="kpi-label">Pending payments</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Appointments & Active Repair Records -->
+      <section class="tables-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent appointments</h2>
+            <a href="appointment.html" class="card-link">View all</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Vehicle Reg.</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="appointmentsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Active repair records</h2>
+            <a href="repair-record.html" class="card-link">View all</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Record ID</th>
+                  <th>Vehicle</th>
+                  <th>Mechanic</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="jobCardsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Customers -->
+      <section class="card mt-20">
+        <div class="card-header">
+          <h2>Recent customers</h2>
+          <a href="customer.html" class="card-link">View all</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Vehicles</th>
+              </tr>
+            </thead>
+            <tbody id="recentCustomersBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Register Customer & Vehicle Modal -->
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal-dialog">
+      <h2>Customer and vehicle registration</h2>
+      <div class="modal-info">
+        The receptionist enters the customer and vehicle details. They are saved separately and the vehicle is linked to the customer.
+      </div>
+
+      <form id="registerForm">
+        <div class="form-error" id="registerError"></div>
+
+        <div class="form-section-title">Customer</div>
+        <div class="form-group">
+          <label for="custName">Customer name</label>
+          <input type="text" id="custName" placeholder="e.g. Ahmad Ali" />
+        </div>
+        <div class="form-group">
+          <label for="custPhone">Phone number</label>
+          <input type="tel" id="custPhone" placeholder="012-3456789" />
+        </div>
+
+        <div class="form-section-title">Vehicle</div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="vehPlate">Vehicle registration number</label>
+            <input type="text" id="vehPlate" class="uppercase-input" placeholder="E.G. ABC1234" />
+          </div>
+          <div class="form-group">
+            <label for="vehYear">Vehicle year</label>
+            <input type="number" id="vehYear" placeholder="2020" min="1950" max="2027" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="vehModel">Make and model</label>
+          <input type="text" id="vehModel" placeholder="e.g. Perodua Myvi" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="cancelRegisterBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save customer and vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Popup Toast Messages -->
+  <div class="toast-container" id="toastBox"></div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
