@@ -280,7 +280,7 @@ body {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 820px;
+  min-width: 880px;
 }
 
 .inner-table {
@@ -337,6 +337,56 @@ tbody tr:last-child td {
   padding: 26px 12px;
 }
 
+/* Inline Job Status Dropdown in Table */
+.status-select {
+  padding: 6px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 148px;
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.status-select option {
+  background-color: #ffffff;
+  color: #111827;
+  font-weight: 500;
+}
+
+.status-select.queued {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.status-select.in-progress {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.status-select.waiting-for-parts {
+  background-color: #fef3c7;
+  border-color: #fcd34d;
+  color: #b45309;
+}
+
+.status-select.completed {
+  background-color: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.status-select:focus {
+  outline: none;
+  border-color: #ff6a1a;
+  box-shadow: 0 0 0 3px rgba(255, 106, 26, 0.18);
+}
+
 /* Badges */
 .status-badge {
   display: inline-block;
@@ -382,7 +432,7 @@ tbody tr:last-child td {
   color: #15803d;
 }
 
-/* Flash new row */
+/* Flash new/updated row */
 .new-row td {
   animation: flashOrange 2.6s ease-out;
 }

@@ -47,7 +47,7 @@ function saveList(key, list) {
 }
 
 function cleanText(text) {
-  return String(text)
+  return String(text || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -150,6 +150,64 @@ function syncRepairRecordPaymentStatus(recordId) {
   saveList("cwm_repair_records", records);
 }
 
+// Keep linked Appointment status synced when RepairRecord finishes or reopens
+function syncAppointmentStatus(appointmentId, jobStatus, previousJobStatus) {
+  if (!appointmentId) return;
+  const appointments = getList("cwm_appointments", defaultAppointments);
+  const apt = findById(appointments, appointmentId);
+  if (!apt) return;
+
+  if (jobStatus === "Completed") {
+    apt.status = "Completed";
+    saveList("cwm_appointments", appointments);
+  } else if (previousJobStatus === "Completed" && apt.status === "Completed") {
+    apt.status = "Arrived";
+    saveList("cwm_appointments", appointments);
+  }
+}
+
+// Build inline job status dropdown right inside each table row
+function buildJobStatusDropdown(recordId, currentStatus) {
+  const statuses = ["Queued", "In progress", "Waiting for parts", "Completed"];
+  const statusClass = getStatusClass(currentStatus);
+  let options = "";
+
+  for (let i = 0; i < statuses.length; i++) {
+    const selected = statuses[i] === currentStatus ? "selected" : "";
+    options += `<option value="${statuses[i]}" ${selected}>${statuses[i]}</option>`;
+  }
+
+  return `<select class="status-select ${statusClass}" aria-label="Job status for ${cleanText(recordId)}" onchange="updateJobStatus('${cleanText(recordId)}', this.value)">${options}</select>`;
+}
+
+// Update job status directly from the table row dropdown
+function updateJobStatus(recordId, newStatus) {
+  const records = getList("cwm_repair_records", defaultRepairRecords);
+  const record = findById(records, recordId);
+  if (!record) return;
+
+  const previousStatus = record.jobStatus;
+  record.jobStatus = newStatus;
+
+  if (newStatus === "Completed" && !record.completionDate) {
+    record.completionDate = getTodayDate();
+  } else if (newStatus !== "Completed" && previousStatus === "Completed") {
+    record.completionDate = "";
+  }
+
+  saveList("cwm_repair_records", records);
+  syncAppointmentStatus(record.appointmentId, newStatus, previousStatus);
+
+  if (activeRecordId === record.id) {
+    document.getElementById("detailStatus").value = newStatus;
+    document.getElementById("detailCompletionDate").value = record.completionDate || "";
+  }
+
+  localStorage.setItem("cwm_highlight_record", record.id);
+  showRecords();
+  showToast(record.id + " status updated to " + newStatus + ".");
+}
+
 // Jump straight to Payments page with this repair record pre-selected
 function goToPayment(recordId) {
   window.location.href = "payment.html?jobcardId=" + encodeURIComponent(recordId);
@@ -189,15 +247,22 @@ function clearError(elementId) {
   box.classList.remove("show");
 }
 
+// Load mechanics WITH specialization from cwm_mechanics
 function fillMechanicDropdown(selectId, selectedId, includePlaceholder) {
   const mechanics = getList("cwm_mechanics", defaultMechanics);
   const select = document.getElementById(selectId);
-  let options = includePlaceholder ? '<option value="">Select mechanic</option>' : "";
 
+  if (mechanics.length === 0) {
+    select.innerHTML = '<option value="">No mechanics yet (add one on Mechanics page)</option>';
+    return;
+  }
+
+  let options = includePlaceholder ? '<option value="">Select mechanic</option>' : "";
   for (let i = 0; i < mechanics.length; i++) {
     const m = mechanics[i];
     const selected = m.id === selectedId ? "selected" : "";
-    options += `<option value="${cleanText(m.id)}" ${selected}>${cleanText(m.name)}</option>`;
+    const specText = m.specialization ? " — " + m.specialization : "";
+    options += `<option value="${cleanText(m.id)}" ${selected}>${cleanText(m.name)}${cleanText(specText)}</option>`;
   }
   select.innerHTML = options;
 }
@@ -262,7 +327,8 @@ function showRecords() {
     const regNo = vehicle ? vehicle.regNo : r.regNo;
     const makeModel = vehicle ? vehicle.makeModel : r.makeModel;
     const customerName = owner ? owner.name : r.customerName;
-    const mechanicName = mechanic ? mechanic.name : r.mechanicName;
+    const mechanicName = mechanic ? mechanic.name : (r.mechanicName || "Unassigned");
+    const mechanicSpec = mechanic ? (mechanic.specialization || "") : "";
     const total = getRecordTotal(r.id, details);
 
     if (statusFilter !== "All" && r.jobStatus !== statusFilter) {
@@ -275,13 +341,13 @@ function showRecords() {
         regNo.toLowerCase().includes(search) ||
         makeModel.toLowerCase().includes(search) ||
         customerName.toLowerCase().includes(search) ||
-        mechanicName.toLowerCase().includes(search);
+        mechanicName.toLowerCase().includes(search) ||
+        mechanicSpec.toLowerCase().includes(search);
 
       if (!matches) continue;
     }
 
     const rowClass = r.id === highlightId ? "new-row" : "";
-    const statusClass = getStatusClass(r.jobStatus);
     const paymentClass =
       r.paymentStatus === "Paid" ? "paid" : (r.paymentStatus === "Partial" ? "partial" : "pending");
 
@@ -293,10 +359,13 @@ function showRecords() {
           <div class="cell-sub">${cleanText(regNo)}</div>
         </td>
         <td>${cleanText(customerName)}</td>
-        <td>${cleanText(mechanicName)}</td>
+        <td>
+          <div>${cleanText(mechanicName)}</div>
+          ${mechanicSpec ? `<div class="cell-sub">${cleanText(mechanicSpec)}</div>` : ""}
+        </td>
         <td>${formatMoney(total)}</td>
         <td><span class="status-badge ${paymentClass}">${cleanText(r.paymentStatus)}</span></td>
-        <td><span class="status-badge ${statusClass}">${cleanText(r.jobStatus)}</span></td>
+        <td>${buildJobStatusDropdown(r.id, r.jobStatus)}</td>
         <td>
           <div class="row-actions">
             <button type="button" class="btn btn-open btn-sm" onclick="openDetailModal('${cleanText(r.id)}')">Open</button>
@@ -347,7 +416,7 @@ function saveNewRecord(event) {
   }
 
   if (!mechanicId) {
-    showError("newRecordError", "Please assign a mechanic.");
+    showError("newRecordError", "Please assign a mechanic (add one first on the Mechanics page if empty).");
     return;
   }
 
@@ -398,6 +467,9 @@ function saveNewRecord(event) {
   });
 
   apt.jobOpened = true;
+  if (jobStatus === "Completed") {
+    apt.status = "Completed";
+  }
 
   saveList("cwm_repair_records", records);
   saveList("cwm_appointments", appointments);
@@ -405,7 +477,7 @@ function saveNewRecord(event) {
 
   closeNewModal();
   showRecords();
-  showToast("Opened repair record " + recordId + ".");
+  showToast("Opened repair record " + recordId + " (" + mechanic.name + ").");
 }
 
 // Open Repair Record Details Modal
@@ -465,16 +537,25 @@ function saveDetails(event) {
     return;
   }
 
-  if (jobStatus === "Completed" && !completionDate) {
-    completionDate = getTodayDate();
-    document.getElementById("detailCompletionDate").value = completionDate;
-  }
-
   const records = getList("cwm_repair_records", defaultRepairRecords);
   const mechanics = getList("cwm_mechanics", defaultMechanics);
   const record = findById(records, activeRecordId);
   const mechanic = findById(mechanics, mechanicId);
   if (!record || !mechanic) return;
+
+  const previousStatus = record.jobStatus;
+
+  if (jobStatus === "Completed" && !completionDate) {
+    completionDate = getTodayDate();
+    document.getElementById("detailCompletionDate").value = completionDate;
+  } else if (
+    previousStatus === "Completed" &&
+    jobStatus !== "Completed" &&
+    completionDate === record.completionDate
+  ) {
+    completionDate = "";
+    document.getElementById("detailCompletionDate").value = "";
+  }
 
   record.jobStatus = jobStatus;
   record.mechanicId = mechanic.id;
@@ -485,8 +566,10 @@ function saveDetails(event) {
   record.repairNotes = repairNotes;
 
   saveList("cwm_repair_records", records);
+  syncAppointmentStatus(record.appointmentId, jobStatus, previousStatus);
+  localStorage.setItem("cwm_highlight_record", record.id);
   showRecords();
-  showToast("Saved details for " + record.id + ".");
+  showToast("Saved details for " + record.id + " (" + jobStatus + ").");
 }
 
 // Service Items (ServiceDetails table linked by jobcardId + serviceId)
@@ -590,12 +673,17 @@ function removeServiceItem(detailId) {
 // Delete Repair Record Modal (also cleans up ServiceDetails & Payment rows)
 function openDeleteModal(recordId) {
   const records = getList("cwm_repair_records", defaultRepairRecords);
+  const vehicles = getList("cwm_vehicles", defaultVehicles);
   const record = findById(records, recordId);
   if (!record) return;
 
+  const vehicle = findById(vehicles, record.vehicleId);
+  const makeModel = vehicle ? vehicle.makeModel : record.makeModel;
+  const regNo = vehicle ? vehicle.regNo : record.regNo;
+
   deleteRecordId = record.id;
   document.getElementById("deleteMessage").textContent =
-    "Are you sure you want to delete repair record " + record.id + " (" + record.makeModel + " · " + record.regNo + ")? Its service items and payments will also be removed.";
+    "Are you sure you want to delete repair record " + record.id + " (" + makeModel + " · " + regNo + ")? Its service items and payments will also be removed.";
   document.getElementById("deleteModal").classList.add("open");
 }
 
@@ -615,7 +703,6 @@ function confirmDelete() {
   }
   saveList("cwm_repair_records", remainingRecords);
 
-  // Remove linked ServiceDetails items
   const details = getList("cwm_service_details", defaultServiceDetails);
   const remainingDetails = [];
   for (let i = 0; i < details.length; i++) {
@@ -623,7 +710,6 @@ function confirmDelete() {
   }
   saveList("cwm_service_details", remainingDetails);
 
-  // Remove linked Payment rows
   const payments = getList("cwm_payments", defaultPayments);
   const remainingPayments = [];
   for (let i = 0; i < payments.length; i++) {
@@ -631,7 +717,6 @@ function confirmDelete() {
   }
   saveList("cwm_payments", remainingPayments);
 
-  // Unlock the linked Appointment so a new repair record can be opened again
   if (target && target.appointmentId) {
     const appointments = getList("cwm_appointments", defaultAppointments);
     const apt = findById(appointments, target.appointmentId);
@@ -647,7 +732,7 @@ function confirmDelete() {
   showToast(target ? "Deleted " + target.id + "." : "Repair record deleted.");
 }
 
-// Connect buttons
+// Connect buttons & live inputs
 document.getElementById("menuBtn").addEventListener("click", toggleMenu);
 document.getElementById("backdrop").addEventListener("click", closeMenu);
 document.getElementById("openNewBtn").addEventListener("click", function () {
@@ -657,6 +742,12 @@ document.getElementById("cancelNewBtn").addEventListener("click", closeNewModal)
 document.getElementById("newRecordForm").addEventListener("submit", saveNewRecord);
 document.getElementById("closeDetailBtn").addEventListener("click", closeDetailModal);
 document.getElementById("detailForm").addEventListener("submit", saveDetails);
+document.getElementById("detailStatus").addEventListener("change", function () {
+  const dateInput = document.getElementById("detailCompletionDate");
+  if (this.value === "Completed" && !dateInput.value) {
+    dateInput.value = getTodayDate();
+  }
+});
 document.getElementById("addServiceForm").addEventListener("submit", addServiceItem);
 document.getElementById("cancelDeleteBtn").addEventListener("click", closeDeleteModal);
 document.getElementById("confirmDeleteBtn").addEventListener("click", confirmDelete);
@@ -682,9 +773,24 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
+// Keep table and open mechanic dropdown synced when storage changes in another tab
+window.addEventListener("storage", function (e) {
+  if (e.key && e.key.indexOf("cwm_") === 0) {
+    showRecords();
+    if (e.key === "cwm_mechanics" && activeRecordId) {
+      const detailSelect = document.getElementById("detailMechanic");
+      fillMechanicDropdown("detailMechanic", detailSelect.value, false);
+    }
+  }
+});
+
 showRecords();
 
 const params = new URLSearchParams(window.location.search);
+if (params.get("search")) {
+  document.getElementById("searchInput").value = params.get("search");
+  showRecords();
+}
 if (params.get("appointmentId")) {
   openNewModal(params.get("appointmentId"));
 }

@@ -1,4 +1,4 @@
-// Starter data shown the first time the page opens
+// Starter fallbacks matching the exact localStorage keys used across all pages
 const defaultCustomers = [
   { id: "cust-1", name: "Haikal", phone: "1688062510" }
 ];
@@ -7,7 +7,13 @@ const defaultVehicles = [
   { id: "veh-1", customerId: "cust-1", regNo: "TCQ3641", year: 2023, makeModel: "Ferrari" }
 ];
 
-// All start empty so Dashboard shows 0 / RM 0.00 until records are added
+const defaultMechanics = [
+  { id: "mech-1", name: "Azman", phone: "013-2214450", specialization: "Engine & General" },
+  { id: "mech-2", name: "Hafiz", phone: "019-7741289", specialization: "Brakes & Suspension" },
+  { id: "mech-3", name: "Kumar", phone: "012-6653391", specialization: "Aircond & Electrical" },
+  { id: "mech-4", name: "Lim Wei", phone: "016-8892044", specialization: "Transmission & Diagnostics" }
+];
+
 const defaultAppointments = [];
 const defaultRepairRecords = [];
 const defaultServiceDetails = [];
@@ -22,17 +28,24 @@ function getList(key, fallback) {
   return JSON.parse(saved);
 }
 
-function saveList(key, list) {
-  localStorage.setItem(key, JSON.stringify(list));
-}
-
 function cleanText(text) {
-  return String(text)
+  return String(text || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function formatMoney(amount) {
+  return "RM " + Number(amount || 0).toFixed(2);
+}
+
+function findById(list, id) {
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].id === id) return list[i];
+  }
+  return null;
 }
 
 function getTodayDate() {
@@ -43,15 +56,26 @@ function getTodayDate() {
   return year + "-" + month + "-" + day;
 }
 
+function formatHeroDate() {
+  const now = new Date();
+  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const months = [
+    "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
+    "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+  ];
+  return days[now.getDay()] + ", " + now.getDate() + " " + months[now.getMonth()] + " " + now.getFullYear();
+}
+
 function formatDate(dateString) {
-  if (!dateString) return "";
+  if (!dateString) return "—";
   const parts = dateString.split("-");
+  if (parts.length !== 3) return dateString;
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return parseInt(parts[2], 10) + " " + months[parseInt(parts[1], 10) - 1] + " " + parts[0];
 }
 
 function formatTime(timeString) {
-  if (!timeString) return "";
+  if (!timeString) return "—";
   const parts = timeString.split(":");
   let hour = parseInt(parts[0], 10);
   const period = hour >= 12 ? "pm" : "am";
@@ -60,21 +84,15 @@ function formatTime(timeString) {
   return hour + ":" + parts[1] + " " + period;
 }
 
-function getCustomerVehicles(customerId, vehicles) {
-  const result = [];
-  for (let i = 0; i < vehicles.length; i++) {
-    if (vehicles[i].customerId === customerId) {
-      result.push(vehicles[i]);
-    }
-  }
-  return result;
+function getStatusClass(status) {
+  return String(status || "").toLowerCase().replace(/\s+/g, "-");
 }
 
 function getRecordTotal(recordId, details) {
   let total = 0;
   for (let i = 0; i < details.length; i++) {
     if (details[i].jobcardId === recordId) {
-      total += details[i].quantity * details[i].unitPrice;
+      total += Number(details[i].quantity || 0) * Number(details[i].unitPrice || 0);
     }
   }
   return total;
@@ -90,28 +108,143 @@ function getPaidTotal(recordId, payments) {
   return sum;
 }
 
-function getPendingLoggedTotal(recordId, payments) {
-  let sum = 0;
-  for (let i = 0; i < payments.length; i++) {
-    if (payments[i].jobcardId === recordId && payments[i].paymentStatus === "Pending") {
-      sum += Number(payments[i].amount || 0);
+function renderDashboard() {
+  document.getElementById("heroDate").textContent = formatHeroDate();
+
+  const customers = getList("cwm_customers", defaultCustomers);
+  const vehicles = getList("cwm_vehicles", defaultVehicles);
+  const mechanics = getList("cwm_mechanics", defaultMechanics);
+  const appointments = getList("cwm_appointments", defaultAppointments);
+  const records = getList("cwm_repair_records", defaultRepairRecords);
+  const details = getList("cwm_service_details", defaultServiceDetails);
+  const payments = getList("cwm_payments", defaultPayments);
+
+  const today = getTodayDate();
+
+  // 1. Stat cards
+  let todayCount = 0;
+  for (let i = 0; i < appointments.length; i++) {
+    if (appointments[i].date === today && appointments[i].status !== "Cancelled") {
+      todayCount++;
     }
   }
-  return sum;
+
+  let activeCount = 0;
+  let pendingTotal = 0;
+  for (let i = 0; i < records.length; i++) {
+    if (records[i].jobStatus !== "Completed") {
+      activeCount++;
+    }
+    const billed = getRecordTotal(records[i].id, details);
+    const paid = getPaidTotal(records[i].id, payments);
+    pendingTotal += Math.max(0, billed - paid);
+  }
+
+  document.getElementById("todayAppointmentsCount").textContent = todayCount;
+  document.getElementById("activeRepairsCount").textContent = activeCount;
+  document.getElementById("pendingPaymentsTotal").textContent = formatMoney(pendingTotal);
+
+  // 2. Recent appointments (newest 5)
+  const sortedAppointments = appointments.slice().sort(function (a, b) {
+    const dateDiff = String(b.date || "").localeCompare(String(a.date || ""));
+    if (dateDiff !== 0) return dateDiff;
+    return String(b.time || "").localeCompare(String(a.time || ""));
+  });
+
+  let aptRows = "";
+  const aptLimit = Math.min(5, sortedAppointments.length);
+  for (let i = 0; i < aptLimit; i++) {
+    const a = sortedAppointments[i];
+    const vehicle = findById(vehicles, a.vehicleId);
+    const owner = vehicle ? findById(customers, vehicle.customerId) : null;
+    const regNo = vehicle ? vehicle.regNo : a.regNo;
+    const customerName = owner ? owner.name : a.customerName;
+    const statusClass = getStatusClass(a.status);
+
+    aptRows += `
+      <tr>
+        <td>${cleanText(formatDate(a.date))}</td>
+        <td>${cleanText(formatTime(a.time))}</td>
+        <td><span class="plate-badge">${cleanText(regNo)}</span></td>
+        <td>${cleanText(customerName)}</td>
+        <td><span class="status-badge ${statusClass}">${cleanText(a.status)}</span></td>
+      </tr>
+    `;
+  }
+
+  if (aptRows === "") {
+    aptRows = '<tr><td colspan="5" class="empty-cell">No appointments yet.</td></tr>';
+  }
+  document.getElementById("recentAppointmentsBody").innerHTML = aptRows;
+
+  // 3. Active repair records (up to 5 non-completed records)
+  const activeRecords = [];
+  for (let i = 0; i < records.length; i++) {
+    if (records[i].jobStatus !== "Completed") {
+      activeRecords.push(records[i]);
+    }
+  }
+
+  let repairRows = "";
+  const repairLimit = Math.min(5, activeRecords.length);
+  for (let i = 0; i < repairLimit; i++) {
+    const r = activeRecords[i];
+    const vehicle = findById(vehicles, r.vehicleId);
+    const mechanic = findById(mechanics, r.mechanicId);
+    const regNo = vehicle ? vehicle.regNo : r.regNo;
+    const makeModel = vehicle ? vehicle.makeModel : r.makeModel;
+    const mechanicName = mechanic ? mechanic.name : (r.mechanicName || "Unassigned");
+    const statusClass = getStatusClass(r.jobStatus);
+
+    repairRows += `
+      <tr>
+        <td class="cell-strong">${cleanText(r.id)}</td>
+        <td>
+          <div>${cleanText(makeModel)}</div>
+          <div class="cell-sub">${cleanText(regNo)}</div>
+        </td>
+        <td>${cleanText(mechanicName)}</td>
+        <td><span class="status-badge ${statusClass}">${cleanText(r.jobStatus)}</span></td>
+      </tr>
+    `;
+  }
+
+  if (repairRows === "") {
+    repairRows = '<tr><td colspan="4" class="empty-cell">No active repair records.</td></tr>';
+  }
+  document.getElementById("activeRepairsBody").innerHTML = repairRows;
+
+  // 4. Recent customers (up to 5)
+  let customerRows = "";
+  const custLimit = Math.min(5, customers.length);
+  for (let i = 0; i < custLimit; i++) {
+    const c = customers[i];
+    const plates = [];
+    for (let j = 0; j < vehicles.length; j++) {
+      if (vehicles[j].customerId === c.id) {
+        plates.push(`<span class="plate-badge">${cleanText(vehicles[j].regNo)}</span>`);
+      }
+    }
+    const platesHtml = plates.length > 0
+      ? `<div class="plate-list">${plates.join("")}</div>`
+      : '<span class="cell-sub">No vehicle</span>';
+
+    customerRows += `
+      <tr>
+        <td class="cell-strong">${cleanText(c.name)}</td>
+        <td>${cleanText(c.phone)}</td>
+        <td>${platesHtml}</td>
+      </tr>
+    `;
+  }
+
+  if (customerRows === "") {
+    customerRows = '<tr><td colspan="3" class="empty-cell">No customers registered yet.</td></tr>';
+  }
+  document.getElementById("recentCustomersBody").innerHTML = customerRows;
 }
 
-function showToast(message) {
-  const box = document.getElementById("toastBox");
-  const toast = document.createElement("div");
-  toast.className = "toast";
-  toast.textContent = message;
-  box.appendChild(toast);
-
-  setTimeout(function () {
-    toast.remove();
-  }, 3000);
-}
-
+// Mobile sidebar toggle
 function toggleMenu() {
   document.getElementById("sidebar").classList.toggle("open");
   document.getElementById("backdrop").classList.toggle("open");
@@ -122,205 +255,20 @@ function closeMenu() {
   document.getElementById("backdrop").classList.remove("open");
 }
 
-// Fill KPI cards and all 3 tables on Dashboard
-function showDashboard() {
-  const customers = getList("cwm_customers", defaultCustomers);
-  const vehicles = getList("cwm_vehicles", defaultVehicles);
-  const appointments = getList("cwm_appointments", defaultAppointments);
-  const records = getList("cwm_repair_records", defaultRepairRecords);
-  const details = getList("cwm_service_details", defaultServiceDetails);
-  const payments = getList("cwm_payments", defaultPayments);
-  const highlightId = localStorage.getItem("cwm_highlight");
-
-  // Count today's non-cancelled appointments
-  const today = getTodayDate();
-  let todayCount = 0;
-  for (let i = 0; i < appointments.length; i++) {
-    if (appointments[i].date === today && appointments[i].status !== "Cancelled") {
-      todayCount++;
-    }
-  }
-
-  // Count active (non-completed) repair records and calculate pending balance
-  const activeRecords = [];
-  let pendingTotal = 0;
-  for (let i = 0; i < records.length; i++) {
-    if (records[i].jobStatus !== "Completed") {
-      activeRecords.push(records[i]);
-    }
-    const recTotal = getRecordTotal(records[i].id, details);
-    const paid = getPaidTotal(records[i].id, payments);
-    const pendingLogged = getPendingLoggedTotal(records[i].id, payments);
-    pendingTotal += Math.max(Math.max(0, recTotal - paid), pendingLogged);
-  }
-
-  document.getElementById("kpiAppointments").textContent = todayCount;
-  document.getElementById("kpiJobs").textContent = activeRecords.length;
-  document.getElementById("kpiPending").textContent = "RM " + pendingTotal.toFixed(2);
-
-  // 1. Recent appointments table
-  if (appointments.length === 0) {
-    document.getElementById("appointmentsBody").innerHTML =
-      '<tr><td colspan="5" class="empty-cell">No appointments yet.</td></tr>';
-  } else {
-    let aptRows = "";
-    for (let i = 0; i < appointments.length; i++) {
-      const a = appointments[i];
-      const statusClass = a.status.toLowerCase();
-      aptRows += `
-        <tr>
-          <td>${cleanText(formatDate(a.date))}</td>
-          <td>${cleanText(formatTime(a.time))}</td>
-          <td><span class="plate-badge">${cleanText(a.regNo)}</span></td>
-          <td>${cleanText(a.customerName)}</td>
-          <td><span class="status-badge ${statusClass}">${cleanText(a.status)}</span></td>
-        </tr>
-      `;
-    }
-    document.getElementById("appointmentsBody").innerHTML = aptRows;
-  }
-
-  // 2. Active repair records table
-  if (activeRecords.length === 0) {
-    document.getElementById("jobCardsBody").innerHTML =
-      '<tr><td colspan="4" class="empty-cell">No active repair records yet.</td></tr>';
-  } else {
-    let recRows = "";
-    for (let i = 0; i < activeRecords.length; i++) {
-      const r = activeRecords[i];
-      const statusClass = r.jobStatus.toLowerCase().replace(/\s+/g, "-");
-      recRows += `
-        <tr>
-          <td class="cell-strong">${cleanText(r.id)}</td>
-          <td>
-            <div>${cleanText(r.makeModel)}</div>
-            <div class="cell-sub">${cleanText(r.regNo)}</div>
-          </td>
-          <td>${cleanText(r.mechanicName)}</td>
-          <td><span class="status-badge ${statusClass}">${cleanText(r.jobStatus)}</span></td>
-        </tr>
-      `;
-    }
-    document.getElementById("jobCardsBody").innerHTML = recRows;
-  }
-
-  // 3. Recent customers table
-  if (customers.length === 0) {
-    document.getElementById("recentCustomersBody").innerHTML =
-      '<tr><td colspan="3" class="empty-cell">No customers registered yet.</td></tr>';
-    return;
-  }
-
-  let custRows = "";
-  for (let i = 0; i < customers.length; i++) {
-    const c = customers[i];
-    const cars = getCustomerVehicles(c.id, vehicles);
-
-    let badges = "";
-    if (cars.length === 0) {
-      badges = '<span class="cell-sub">No vehicle</span>';
-    } else {
-      for (let k = 0; k < cars.length; k++) {
-        badges += `<span class="plate-badge" title="${cleanText(cars[k].year)} ${cleanText(cars[k].makeModel)}">${cleanText(cars[k].regNo)}</span>`;
-      }
-    }
-
-    const rowClass = c.id === highlightId ? "new-row" : "";
-    custRows += `
-      <tr class="${rowClass}">
-        <td class="cell-strong">${cleanText(c.name)}</td>
-        <td>${cleanText(c.phone)}</td>
-        <td><div class="plate-list">${badges}</div></td>
-      </tr>
-    `;
-  }
-
-  document.getElementById("recentCustomersBody").innerHTML = custRows;
-  localStorage.removeItem("cwm_highlight");
-}
-
-function openRegisterModal() {
-  document.getElementById("registerForm").reset();
-  const errorBox = document.getElementById("registerError");
-  errorBox.textContent = "";
-  errorBox.classList.remove("show");
-  document.getElementById("registerModal").classList.add("open");
-  document.getElementById("custName").focus();
-}
-
-function closeRegisterModal() {
-  document.getElementById("registerModal").classList.remove("open");
-}
-
-function showError(message) {
-  const errorBox = document.getElementById("registerError");
-  errorBox.textContent = message;
-  errorBox.classList.add("show");
-}
-
-function saveCustomer(event) {
-  event.preventDefault();
-
-  const name = document.getElementById("custName").value.trim();
-  const phone = document.getElementById("custPhone").value.trim();
-  const regNo = document.getElementById("vehPlate").value.trim().toUpperCase();
-  const year = parseInt(document.getElementById("vehYear").value, 10);
-  const makeModel = document.getElementById("vehModel").value.trim();
-
-  if (!name || !phone || !regNo || !makeModel || isNaN(year)) {
-    showError("Please fill in all customer and vehicle fields.");
-    return;
-  }
-
-  if (year < 1950 || year > 2027) {
-    showError("Please enter a valid vehicle year (1950-2027).");
-    return;
-  }
-
-  const customers = getList("cwm_customers", defaultCustomers);
-  const vehicles = getList("cwm_vehicles", defaultVehicles);
-
-  for (let i = 0; i < vehicles.length; i++) {
-    if (vehicles[i].regNo.toUpperCase() === regNo) {
-      showError("Vehicle " + regNo + " is already registered.");
-      return;
-    }
-  }
-
-  const customerId = "cust-" + Date.now();
-  const vehicleId = "veh-" + Date.now();
-
-  customers.unshift({ id: customerId, name: name, phone: phone });
-  vehicles.unshift({ id: vehicleId, customerId: customerId, regNo: regNo, year: year, makeModel: makeModel });
-
-  saveList("cwm_customers", customers);
-  saveList("cwm_vehicles", vehicles);
-  localStorage.setItem("cwm_highlight", customerId);
-
-  closeRegisterModal();
-  showDashboard();
-  showToast("Registered " + name + " with vehicle " + regNo + ".");
-}
-
 document.getElementById("menuBtn").addEventListener("click", toggleMenu);
 document.getElementById("backdrop").addEventListener("click", closeMenu);
-document.getElementById("openRegisterBtn").addEventListener("click", openRegisterModal);
-document.getElementById("cancelRegisterBtn").addEventListener("click", closeRegisterModal);
-document.getElementById("registerForm").addEventListener("submit", saveCustomer);
 
-document.getElementById("vehPlate").addEventListener("input", function () {
-  this.value = this.value.toUpperCase();
-});
-
-document.getElementById("registerModal").addEventListener("click", function (event) {
-  if (event.target === this) closeRegisterModal();
-});
-
-document.addEventListener("keydown", function (event) {
-  if (event.key === "Escape") {
-    closeRegisterModal();
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
     closeMenu();
   }
 });
 
-showDashboard();
+// Auto-update when Appointments, Repair Records, Customers, or Payments change in another tab
+window.addEventListener("storage", function (e) {
+  if (e.key && e.key.indexOf("cwm_") === 0) {
+    renderDashboard();
+  }
+});
+
+renderDashboard();
