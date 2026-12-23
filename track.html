@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Workshop Management — Track Your Car</title>
+  <link rel="stylesheet" href="css/track.css" />
+</head>
+<body>
+  <!-- Public Top Header -->
+  <header class="portal-header">
+    <div class="container header-inner">
+      <a href="track.html" class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14M6 17l1.5-5.5A2 2 0 0 1 9.4 10h5.2a2 2 0 0 1 1.9 1.5L18 17" />
+            <circle cx="8" cy="17" r="1.5" /><circle cx="16" cy="17" r="1.5" />
+            <path d="M4 13h2m12 0h2" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Car Workshop Management</div>
+          <div class="brand-sub">Customer Vehicle Status Portal</div>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost-light btn-sm" id="refreshBtn">Refresh status</button>
+        <a href="index.html" class="btn btn-outline-light btn-sm">Staff Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-wrap">
+    <!-- Hero Lookup Card -->
+    <section class="hero-card">
+      <p class="hero-kicker">LIVE VEHICLE TRACKER</p>
+      <h1>Check your car's repair status</h1>
+      <p class="hero-desc">
+        Enter your vehicle registration number, phone number, or repair record ID to see if your car is currently in progress.
+      </p>
+
+      <form id="lookupForm" class="lookup-form">
+        <input
+          type="text"
+          id="lookupInput"
+          class="lookup-input"
+          placeholder="e.g. TCQ3641, 012-3456789, or RR-3483"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary">Check status</button>
+        <button type="button" class="btn btn-ghost-light" id="clearSearchBtn" hidden>Clear</button>
+      </form>
+
+      <div class="lookup-error" id="lookupError"></div>
+    </section>
+
+    <!-- Personal Lookup Result(s) -->
+    <section id="resultsSection" class="results-section" hidden></section>
+
+    <!-- How It Works Guide (shown before searching) -->
+    <section id="guideSection" class="guide-grid">
+      <div class="guide-card">
+        <div class="guide-step queued">1</div>
+        <h3>Queued</h3>
+        <p>Your car is checked in and waiting for an assigned mechanic to start work.</p>
+      </div>
+      <div class="guide-card">
+        <div class="guide-step in-progress">2</div>
+        <h3>In progress</h3>
+        <p>Our mechanic is actively inspecting or repairing your vehicle in the bay.</p>
+      </div>
+      <div class="guide-card">
+        <div class="guide-step waiting">3</div>
+        <h3>Waiting for parts</h3>
+        <p>Work is paused temporarily while replacement parts are ordered or delivered.</p>
+      </div>
+      <div class="guide-card">
+        <div class="guide-step completed">4</div>
+        <h3>Completed</h3>
+        <p>All repairs are finished and your vehicle is ready for payment and pickup.</p>
+      </div>
+    </section>
+
+    <!-- Privacy-Safe Live Workshop Status Board -->
+    <section class="card board-card">
+      <div class="board-header">
+        <div>
+          <h2>Workshop status board</h2>
+          <p class="board-sub">Live overview of vehicles in our workshop. Personal details and bills are hidden until you search above.</p>
+        </div>
+        <div class="board-updated" id="lastUpdated"></div>
+      </div>
+
+      <div class="filter-tabs" id="boardFilters">
+        <button type="button" class="filter-tab active" data-filter="All">All</button>
+        <button type="button" class="filter-tab" data-filter="In progress">In progress</button>
+        <button type="button" class="filter-tab" data-filter="Waiting for parts">Waiting for parts</button>
+        <button type="button" class="filter-tab" data-filter="Queued">Queued</button>
+        <button type="button" class="filter-tab" data-filter="Completed">Completed</button>
+        <button type="button" class="filter-tab" data-filter="Appointments">Appointments</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Vehicle</th>
+              <th>Reference</th>
+              <th>Mechanic</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="portal-footer">
+    <div class="container">
+      Car Workshop Management — Status updates automatically when workshop staff update a job.
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toastBox"></div>
+
+  <script src="js/track.js"></script>
+</body>
+</html>
